@@ -165,10 +165,7 @@ describe("memo list cache updates", () => {
 
 describe("desktop title list cache ordering (#750)", () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
-  const sidecarSource = [
-    readFileSync(new URL("../crates/desktop-sidecar/src/memo.rs", import.meta.url), "utf8"),
-    readFileSync(new URL("../crates/desktop-sidecar/src/memo/search.rs", import.meta.url), "utf8"),
-  ].join("\n");
+  const sidecarSource = readFileSync(new URL("../crates/desktop-sidecar/src/memo.rs", import.meta.url), "utf8");
 
   beforeEach(() => {
     Object.defineProperty(globalThis, "window", {

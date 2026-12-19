@@ -2,11 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { readGlobalsCss } from "../styles/read-globals-css.mjs";
 
-const source = [
-  readFileSync(new URL("./notebook-pane/SidebarPrimitives.tsx", import.meta.url), "utf8"),
-  readFileSync(new URL("./notebook-pane/SyncStatusBar.tsx", import.meta.url), "utf8"),
-  readFileSync(new URL("./NotebookPane.tsx", import.meta.url), "utf8"),
-].join("\n");
+const source = readFileSync(new URL("./NotebookPane.tsx", import.meta.url), "utf8");
 
 test("keeps proactive AI out of primary navigation", () => {
   const primaryNav = source.split('aria-label={t("notebookPane.entries")}>')[1]?.split("</nav>")[0];
@@ -59,10 +55,7 @@ test("groups create-menu entries consistently across desktop and mobile without 
   const createTypeMenu = readFileSync(new URL("./CreateMemoTypeItems.tsx", import.meta.url), "utf8");
   const mobileChrome = readFileSync(new URL("./WorkspaceMobileChrome.tsx", import.meta.url), "utf8");
   const memoCard = readFileSync(new URL("./MemoCard.tsx", import.meta.url), "utf8");
-  const workspace = [
-    readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8"),
-    readFileSync(new URL("./workspace/WorkspaceSidebarAndList.tsx", import.meta.url), "utf8"),
-  ].join("\n");
+  const workspace = readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8");
 
   expect(source).toContain('import { CreateMemoTypeItems } from "./CreateMemoTypeItems";');
   expect(source).toContain("<CreateMemoTypeItems");
@@ -101,7 +94,7 @@ test("groups create-menu entries consistently across desktop and mobile without 
 
   expect(createTypeMenu).toContain('t("noteImport.importNotes")');
   expect(createTypeMenu).toContain("onSelect={onOpenImport}");
-  expect(workspace).toContain("onOpenImport={() => runtime.noteImport.open(");
+  expect(workspace).toContain("onOpenImport={() => noteImport.open(");
   expect(createTypeMenu).not.toContain("DiagramBetaBadge");
   expect(createTypeMenu).not.toContain("Beta");
 });
@@ -136,10 +129,7 @@ describe("NotebookPane sidebar collapse", () => {
   });
 
   test("wires the desktop workspace grid to a collapsed notebook column", () => {
-    const workspace = [
-      readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("./workspace/WorkspaceSidebarAndList.tsx", import.meta.url), "utf8"),
-    ].join("\n");
+    const workspace = readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8");
     const css = readGlobalsCss();
 
     expect(workspace).toContain("desktopNotebookSidebarCollapsed");
@@ -257,18 +247,13 @@ describe("SidebarTrashShortcut", () => {
 
 describe("Shared-with-me sidebar visibility", () => {
   test("hides the shared-with-me sidebar entry unless active shares exist or the shared view is open", () => {
-    const workspace = [
-      readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../hooks/useWorkspaceQueries.ts", import.meta.url), "utf8"),
-      readFileSync(new URL("../hooks/useWorkspaceRuntimeEffects.ts", import.meta.url), "utf8"),
-      readFileSync(new URL("./workspace/WorkspaceSidebarAndList.tsx", import.meta.url), "utf8"),
-    ].join("\n");
+    const workspace = readFileSync(new URL("./WorkspaceApp.tsx", import.meta.url), "utf8");
 
     expect(workspace).toContain('queryKey: ["shared-with-me-summary", user?.id]');
     expect(workspace).toContain("api.getSharedWithMeSummary()");
     expect(workspace).toContain("error instanceof ApiRequestError && error.status === 404");
     expect(workspace).toContain("Boolean(sharedWithMeSummaryQuery.data?.hasShared) || memoView === \"shared\"");
-    expect(workspace).toContain("showSharedWithMe={queries.showSharedWithMeEntry}");
+    expect(workspace).toContain("showSharedWithMe={showSharedWithMeEntry}");
     expect(workspace).toContain('queryClient.invalidateQueries({ queryKey: ["shared-with-me-summary"] })');
   });
 });

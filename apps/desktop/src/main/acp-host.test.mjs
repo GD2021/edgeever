@@ -1062,13 +1062,7 @@ describe("ACP prompt blocks", () => {
 
 describe("ACP spawn and failure mapping", () => {
   test("forces shell false and refuses the home directory as cwd", async () => {
-    const source = (await Promise.all([
-      "./acp-host.mjs",
-      "./acp-command-resolution.mjs",
-      "./acp-process-protocol.mjs",
-      "./acp-session-connect.mjs",
-      "./acp-ipc.mjs",
-    ].map((file) => Bun.file(new URL(file, import.meta.url)).text()))).join("\n");
+    const source = await Bun.file(new URL("./acp-host.mjs", import.meta.url)).text();
     expect(source).toContain("shell: false");
     expect(source).not.toContain("shell: true");
     expect(() => createAcpSpawnPlan("/bin/echo", home)).toThrow(/invalid_workspace/);
@@ -2797,15 +2791,9 @@ describe("ACP stdio session", () => {
 
 test("desktop preload and main process expose the ACP host", async () => {
   const [main, preload, host] = await Promise.all([
-    Promise.all([
-      Bun.file(new URL("./index.mjs", import.meta.url)).text(),
-      Bun.file(new URL("./main-ipc-handlers.mjs", import.meta.url)).text(),
-    ]).then((parts) => parts.join("\n")),
+    Bun.file(new URL("./index.mjs", import.meta.url)).text(),
     Bun.file(new URL("../preload/index.cjs", import.meta.url)).text(),
-    Promise.all([
-      "./acp-host.mjs",
-      "./acp-ipc.mjs",
-    ].map((file) => Bun.file(new URL(file, import.meta.url)).text())).then((parts) => parts.join("\n")),
+    Bun.file(new URL("./acp-host.mjs", import.meta.url)).text(),
   ]);
   expect(main).toContain("registerAcpIpc(ipcMain, createAcpHostRuntime({");
   expect(main).toContain("await releaseDesktopAcpSessions().catch(() => {});");

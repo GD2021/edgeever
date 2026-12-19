@@ -46,7 +46,6 @@ import { DatePicker } from "./ui/date-picker";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { TableSingleSelect } from "./TableOptionPicker";
 import { TableMultiSelect } from "./TableMultiSelect";
-import { TableImagePreview, type TableImagePreviewTarget } from "./TableAttachmentCell";
 import { resolveSafeTableUrl } from "@/lib/table-url";
 import { toDesktopResourceDownloadUrl, toDesktopResourceUrl } from "@/lib/desktop-resources";
 import type { EdgeEverRepository } from "@/lib/repository";
@@ -197,7 +196,6 @@ function DetailAttachmentField({
   repository,
   onChange,
   onUploaded,
-  onPreviewImage,
 }: {
   field: TableField;
   items: TableAttachment[];
@@ -206,7 +204,6 @@ function DetailAttachmentField({
   repository: EdgeEverRepository;
   onChange: (next: TableAttachment[]) => void;
   onUploaded?: (resourceId: string) => void;
-  onPreviewImage: (image: TableImagePreviewTarget) => void;
 }) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -253,31 +250,15 @@ function DetailAttachmentField({
             return (
               <div key={item.resourceId} className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50/60 px-2 py-1.5 dark:bg-slate-200/30">
                 {image ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onPreviewImage({ src: href, alt: item.filename })}
-                      aria-label={t("structuredTable.openAttachment", { name: item.filename })}
-                      className="size-10 shrink-0 cursor-zoom-in overflow-hidden rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20"
-                    >
-                      <img src={href} alt="" className="size-full object-cover" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onPreviewImage({ src: href, alt: item.filename })}
-                      className="min-w-0 flex-1 cursor-zoom-in truncate text-left text-[13px] text-slate-800 hover:underline focus-visible:outline-none focus-visible:underline"
-                    >
-                      {item.filename}
-                    </button>
-                  </>
+                  <a href={href} target="_blank" rel="noreferrer" className="size-10 shrink-0 overflow-hidden rounded">
+                    <img src={href} alt={item.filename} className="size-full object-cover" />
+                  </a>
                 ) : (
-                  <>
-                    <Paperclip className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
-                    <a href={href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[13px] text-slate-800 hover:underline">
-                      {item.filename}
-                    </a>
-                  </>
+                  <Paperclip className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
                 )}
+                <a href={href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-[13px] text-slate-800 hover:underline">
+                  {item.filename}
+                </a>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -380,10 +361,6 @@ export function TableRecordDetailDialog({
   onAttachmentUploaded?: (resourceId: string) => void;
 }) {
   const { t } = useTranslation();
-  const [previewImage, setPreviewImage] = useState<TableImagePreviewTarget | null>(null);
-  useEffect(() => {
-    setPreviewImage(null);
-  }, [recordId]);
   const rawRecord = document.records.find((row) => row.id === recordId);
   const displayRecord = useMemo(
     () => (rawRecord ? tableDisplayRecord(document, rawRecord) : null),
@@ -415,25 +392,12 @@ export function TableRecordDetailDialog({
     : t("common.untitledMemo");
 
   return (
-    <>
-      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent
-          showCloseButton={false}
-          aria-describedby={undefined}
-          onPointerDownOutside={(event) => {
-            if (previewImage) event.preventDefault();
-          }}
-          onInteractOutside={(event) => {
-            if (previewImage) event.preventDefault();
-          }}
-          onEscapeKeyDown={(event) => {
-            if (previewImage) {
-              event.preventDefault();
-              setPreviewImage(null);
-            }
-          }}
-          className="fixed inset-y-0 right-0 left-auto top-0 flex h-[100dvh] w-full max-w-lg translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-l border-slate-200 bg-card p-0 shadow-lg sm:rounded-l-lg"
-        >
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="fixed inset-y-0 right-0 left-auto top-0 flex h-[100dvh] w-full max-w-lg translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-l border-slate-200 bg-card p-0 shadow-lg sm:rounded-l-lg"
+      >
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 dark:border-slate-200/70">
           <div className="flex min-w-0 items-center gap-1">
             <Tooltip>
@@ -630,7 +594,6 @@ export function TableRecordDetailDialog({
                       repository={repository}
                       onChange={(next) => onChangeCell(recordId, field.id, next)}
                       onUploaded={onAttachmentUploaded}
-                      onPreviewImage={setPreviewImage}
                     />
                   ) : (
                     <DetailTextField
@@ -646,9 +609,7 @@ export function TableRecordDetailDialog({
             })}
           </div>
         </div>
-        </DialogContent>
-      </Dialog>
-      <TableImagePreview image={previewImage} onClose={() => setPreviewImage(null)} />
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }

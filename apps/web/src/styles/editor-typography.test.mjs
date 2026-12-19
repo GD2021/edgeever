@@ -38,10 +38,7 @@ describe("editor typography contract", () => {
   });
 
   test("keeps the native editor and applies account prose instead of paper themes", () => {
-    const editorPane = [
-      readStyle("../components/EditorPane.tsx"),
-      readStyle("../components/editor/EditorPaneCanvas.tsx"),
-    ].join("\n");
+    const editorPane = readStyle("../components/EditorPane.tsx");
     const publishLayout = readStyle("./publish-layout.css");
 
     expect(editorPane).toContain('data-editor-theme="default"');
@@ -221,10 +218,7 @@ describe("editor typography contract", () => {
 
   test("shows borderless H1-H6 level indicators in the left gutter only on the active focused heading", () => {
     const globals = readStyle("./globals.css");
-    const editorPane = [
-      readStyle("../components/EditorPane.tsx"),
-      readStyle("../components/editor/useEditorTiptapInstance.ts"),
-    ].join("\n");
+    const editorPane = readStyle("../components/EditorPane.tsx");
     const publicShare = readStyle("../components/PublicSharePage.tsx");
     const phonePreview = readStyle("../components/EditorPhonePreview.tsx");
     const printAppearance = readStyle("../lib/note-print-appearance.ts");

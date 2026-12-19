@@ -52,11 +52,7 @@ describe("focus mode zoom", () => {
   });
 
   test("wires focus zoom into EditorPane with non-passive wheel listener and zoom indicator", () => {
-    const source = [
-      readFileSync(new URL("../components/EditorPane.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../components/editor/useEditorFocusZoomAndLayout.ts", import.meta.url), "utf8"),
-      readFileSync(new URL("../components/editor/EditorPaneCanvas.tsx", import.meta.url), "utf8"),
-    ].join("\n");
+    const source = readFileSync(new URL("../components/EditorPane.tsx", import.meta.url), "utf8");
     expect(source).toContain("addEventListener(\"wheel\", handleFocusZoomWheel, { passive: false })");
     expect(source).toContain("isFocusZoomResetShortcut");
     expect(source).toContain("data-focus-zoom-indicator");

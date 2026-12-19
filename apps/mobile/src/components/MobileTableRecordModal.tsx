@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -21,9 +21,21 @@ import {
   type TableDocument,
   type TableField,
   type TableRecord,
+  type TableSelectColor,
 } from "@edgeever/shared/mobile-native";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Trash2, X } from "./icons";
-import { resolveMobileTableTheme, TABLE_BADGE_COLORS } from "../lib/mobile-structured-table";
+import { Copy, ExternalLink, Trash2, X } from "./icons";
+
+const OPTION_CHIP_COLORS: Record<TableSelectColor, { bg: string; fg: string; darkBg: string; darkFg: string }> = {
+  blue: { bg: "#dbeafe", fg: "#1d4ed8", darkBg: "#1e3a5f", darkFg: "#93c5fd" },
+  rose: { bg: "#ffe4e6", fg: "#be123c", darkBg: "#4c1d24", darkFg: "#fda4af" },
+  purple: { bg: "#f3e8ff", fg: "#7e22ce", darkBg: "#3b1f5e", darkFg: "#d8b4fe" },
+  amber: { bg: "#fef3c7", fg: "#b45309", darkBg: "#4d3514", darkFg: "#fcd34d" },
+  orange: { bg: "#ffedd5", fg: "#c2410c", darkBg: "#522b14", darkFg: "#fdba74" },
+  green: { bg: "#dcfce7", fg: "#15803d", darkBg: "#14452f", darkFg: "#86efac" },
+  teal: { bg: "#ccfbf1", fg: "#0f766e", darkBg: "#134340", darkFg: "#5eead4" },
+  pink: { bg: "#fce7f3", fg: "#be185d", darkBg: "#4d1d35", darkFg: "#f9a8d4" },
+  gray: { bg: "#f1f5f9", fg: "#475569", darkBg: "#334155", darkFg: "#cbd5e1" },
+};
 
 const todayYmd = () => {
   const now = new Date();
@@ -42,9 +54,6 @@ export type MobileTableLabels = {
   duplicate: string;
   deleteConfirmTitle: string;
   deleteConfirmBody: string;
-  unsavedTitle: string;
-  unsavedBody: string;
-  discard: string;
   today: string;
   now: string;
   clear: string;
@@ -56,47 +65,30 @@ export type MobileTableLabels = {
 export function MobileTableRecordModal({
   visible,
   document,
-  orderedFields,
   record,
-  initialValues,
-  recordIndex,
-  recordTotal,
   readOnly,
   canDuplicate,
   isDark,
   labels,
   onClose,
-  onNavigateRecord,
   onSave,
   onDuplicate,
   onDelete,
 }: {
   visible: boolean;
   document: TableDocument;
-  orderedFields?: TableField[];
   record: TableRecord | null;
-  initialValues?: Record<string, TableCellValue> | null;
-  recordIndex?: number;
-  recordTotal?: number;
   readOnly: boolean;
   canDuplicate: boolean;
   isDark: boolean;
   labels: MobileTableLabels;
   onClose: () => void;
-  onNavigateRecord?: (delta: -1 | 1) => void;
   onSave: (values: Record<string, TableCellValue>, recordId: string | null) => Promise<void>;
   onDuplicate?: (recordId: string) => Promise<void>;
   onDelete?: (recordId: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState<Record<string, TableCellValue>>({});
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
-
-  const fields = useMemo(
-    () => (orderedFields && orderedFields.length > 0 ? orderedFields : document.fields),
-    [document.fields, orderedFields],
-  );
 
   useEffect(() => {
     if (!visible) return;
@@ -105,10 +97,7 @@ export function MobileTableRecordModal({
       if (Object.hasOwn(document.computed ?? {}, field.id)) continue;
       if (record && Object.hasOwn(record.cells, field.id)) {
         const val = record.cells[field.id];
-        initial[field.id] = Array.isArray(val) ? ([...val] as TableCellValue) : (val ?? null);
-      } else if (!record && initialValues && Object.hasOwn(initialValues, field.id)) {
-        const val = initialValues[field.id];
-        initial[field.id] = Array.isArray(val) ? ([...val] as TableCellValue) : (val ?? null);
+        initial[field.id] = Array.isArray(val) ? [...val] as TableCellValue : (val ?? null);
       } else if (field.type === "checkbox") {
         initial[field.id] = false;
       } else if (field.type === "number") {
@@ -120,17 +109,14 @@ export function MobileTableRecordModal({
       }
     }
     setDraft(initial);
-    setDirty(false);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [document, initialValues, record, visible]);
+  }, [document, record, visible]);
 
-  const theme = useMemo(() => resolveMobileTableTheme(isDark), [isDark]);
   const displayed = record ? tableDisplayRecord(document, record) : null;
-
-  const updateDraftField = (fieldId: string, value: TableCellValue) => {
-    setDirty(true);
-    setDraft((prev) => ({ ...prev, [fieldId]: value }));
-  };
+  const surfaceBg = isDark ? "#0f172a" : "#ffffff";
+  const cardBg = isDark ? "#1e293b" : "#f8fafc";
+  const borderColor = isDark ? "#334155" : "#e2e8f0";
+  const textColor = isDark ? "#f8fafc" : "#0f172a";
+  const mutedColor = isDark ? "#94a3b8" : "#64748b";
 
   const handleSave = async () => {
     if (saving || readOnly) return;
@@ -151,30 +137,10 @@ export function MobileTableRecordModal({
         }
       }
       await onSave(normalized, record?.id ?? null);
-      setDirty(false);
       onClose();
     } finally {
       setSaving(false);
     }
-  };
-
-  const requestNavigate = (delta: -1 | 1) => {
-    if (!onNavigateRecord || saving) return;
-    if (!dirty) {
-      onNavigateRecord(delta);
-      return;
-    }
-    Alert.alert(labels.unsavedTitle, labels.unsavedBody, [
-      { text: labels.cancel, style: "cancel" },
-      {
-        text: labels.discard,
-        style: "destructive",
-        onPress: () => {
-          setDirty(false);
-          onNavigateRecord(delta);
-        },
-      },
-    ]);
   };
 
   const confirmDelete = () => {
@@ -191,38 +157,24 @@ export function MobileTableRecordModal({
     ]);
   };
 
-  const canGoPrev = Boolean(
-    record && onNavigateRecord && typeof recordIndex === "number" && recordIndex > 0,
-  );
-  const canGoNext = Boolean(
-    record
-      && onNavigateRecord
-      && typeof recordIndex === "number"
-      && typeof recordTotal === "number"
-      && recordIndex < recordTotal - 1,
-  );
-
   const renderFieldInput = (field: TableField) => {
     const isFormula = Object.hasOwn(document.computed ?? {}, field.id);
     if (isFormula) {
       const val = displayed?.cells[field.id];
       const text = val === null || val === undefined || val === "" ? "—" : String(val);
       return (
-        <View style={[styles.readonlyBox, { backgroundColor: theme.controlBg, borderColor: theme.borderColor }]}>
-          <Text style={[styles.readonlyText, { color: theme.textColor }]}>{text}</Text>
+        <View style={[styles.readonlyBox, { backgroundColor: cardBg, borderColor }]}>
+          <Text style={[styles.readonlyText, { color: textColor }]}>{text}</Text>
         </View>
       );
     }
 
     if (field.type === "attachment") {
-      const items = Array.isArray(draft[field.id]) ? (draft[field.id] as { filename?: string }[]) : [];
-      const names = items
-        .map((item) => (typeof item === "string" ? item : item.filename ?? ""))
-        .filter(Boolean)
-        .join(", ");
+      const items = Array.isArray(draft[field.id]) ? draft[field.id] as { filename?: string }[] : [];
+      const names = items.map((item) => (typeof item === "string" ? item : item.filename ?? "")).filter(Boolean).join(", ");
       return (
-        <View style={[styles.readonlyBox, { backgroundColor: theme.controlBg, borderColor: theme.borderColor }]}>
-          <Text style={[styles.readonlyText, { color: theme.mutedColor }]}>
+        <View style={[styles.readonlyBox, { backgroundColor: cardBg, borderColor }]}>
+          <Text style={[styles.readonlyText, { color: mutedColor }]}>
             {names || labels.attachmentReadOnly}
           </Text>
         </View>
@@ -235,7 +187,7 @@ export function MobileTableRecordModal({
           <Switch
             value={draft[field.id] === true}
             disabled={readOnly}
-            onValueChange={(next) => updateDraftField(field.id, next)}
+            onValueChange={(next) => setDraft((prev) => ({ ...prev, [field.id]: next }))}
           />
         </View>
       );
@@ -249,21 +201,21 @@ export function MobileTableRecordModal({
           {options.map((option) => {
             const active = current === option;
             const color = resolveTableSelectOptionColor(field, option);
-            const palette = TABLE_BADGE_COLORS[color];
+            const palette = OPTION_CHIP_COLORS[color];
             return (
               <Pressable
                 key={option}
                 disabled={readOnly}
-                onPress={() => updateDraftField(field.id, active ? "" : option)}
+                onPress={() => setDraft((prev) => ({ ...prev, [field.id]: active ? "" : option }))}
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: active ? (isDark ? palette.darkBg : palette.bg) : theme.controlBg,
-                    borderColor: active ? (isDark ? palette.darkFg : palette.fg) : theme.borderColor,
+                    backgroundColor: active ? (isDark ? palette.darkBg : palette.bg) : cardBg,
+                    borderColor: active ? (isDark ? palette.darkFg : palette.fg) : borderColor,
                   },
                 ]}
               >
-                <Text style={[styles.chipText, { color: active ? (isDark ? palette.darkFg : palette.fg) : theme.textColor }]}>
+                <Text style={[styles.chipText, { color: active ? (isDark ? palette.darkFg : palette.fg) : textColor }]}>
                   {option}
                 </Text>
               </Pressable>
@@ -271,10 +223,10 @@ export function MobileTableRecordModal({
           })}
           {!readOnly && current ? (
             <Pressable
-              onPress={() => updateDraftField(field.id, "")}
-              style={[styles.chip, { backgroundColor: theme.controlBg, borderColor: theme.borderColor }]}
+              onPress={() => setDraft((prev) => ({ ...prev, [field.id]: "" }))}
+              style={[styles.chip, { backgroundColor: cardBg, borderColor }]}
             >
-              <Text style={[styles.chipText, { color: theme.mutedColor }]}>{labels.clear}</Text>
+              <Text style={[styles.chipText, { color: mutedColor }]}>{labels.clear}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -290,24 +242,24 @@ export function MobileTableRecordModal({
           {options.map((option) => {
             const active = selectedSet.has(option);
             const color = resolveTableSelectOptionColor(field, option);
-            const palette = TABLE_BADGE_COLORS[color];
+            const palette = OPTION_CHIP_COLORS[color];
             return (
               <Pressable
                 key={option}
                 disabled={readOnly}
                 onPress={() => {
                   const next = active ? current.filter((item) => item !== option) : [...current, option];
-                  updateDraftField(field.id, next);
+                  setDraft((prev) => ({ ...prev, [field.id]: next }));
                 }}
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: active ? (isDark ? palette.darkBg : palette.bg) : theme.controlBg,
-                    borderColor: active ? (isDark ? palette.darkFg : palette.fg) : theme.borderColor,
+                    backgroundColor: active ? (isDark ? palette.darkBg : palette.bg) : cardBg,
+                    borderColor: active ? (isDark ? palette.darkFg : palette.fg) : borderColor,
                   },
                 ]}
               >
-                <Text style={[styles.chipText, { color: active ? (isDark ? palette.darkFg : palette.fg) : theme.textColor }]}>
+                <Text style={[styles.chipText, { color: active ? (isDark ? palette.darkFg : palette.fg) : textColor }]}>
                   {option}
                 </Text>
               </Pressable>
@@ -325,21 +277,19 @@ export function MobileTableRecordModal({
             value={str}
             editable={!readOnly}
             placeholder={field.type === "date" ? "YYYY-MM-DD" : "YYYY-MM-DDTHH:mm:ssZ"}
-            placeholderTextColor={theme.mutedColor}
-            onChangeText={(text) => updateDraftField(field.id, text)}
-            style={[
-              styles.input,
-              { flex: 1, backgroundColor: theme.controlBg, borderColor: theme.borderColor, color: theme.textColor },
-            ]}
+            placeholderTextColor={mutedColor}
+            onChangeText={(text) => setDraft((prev) => ({ ...prev, [field.id]: text }))}
+            style={[styles.input, { flex: 1, backgroundColor: cardBg, borderColor, color: textColor }]}
           />
           {!readOnly && (
             <Pressable
-              onPress={() =>
-                updateDraftField(field.id, field.type === "date" ? todayYmd() : new Date().toISOString())
-              }
-              style={[styles.quickBtn, { backgroundColor: theme.controlBg, borderColor: theme.borderColor }]}
+              onPress={() => setDraft((prev) => ({
+                ...prev,
+                [field.id]: field.type === "date" ? todayYmd() : new Date().toISOString(),
+              }))}
+              style={[styles.quickBtn, { backgroundColor: cardBg, borderColor }]}
             >
-              <Text style={[styles.quickBtnText, { color: theme.textColor }]}>
+              <Text style={[styles.quickBtnText, { color: textColor }]}>
                 {field.type === "date" ? labels.today : labels.now}
               </Text>
             </Pressable>
@@ -358,19 +308,16 @@ export function MobileTableRecordModal({
             autoCapitalize="none"
             keyboardType="url"
             placeholder="https://"
-            placeholderTextColor={theme.mutedColor}
-            onChangeText={(text) => updateDraftField(field.id, text)}
-            style={[
-              styles.input,
-              { flex: 1, backgroundColor: theme.controlBg, borderColor: theme.borderColor, color: theme.textColor },
-            ]}
+            placeholderTextColor={mutedColor}
+            onChangeText={(text) => setDraft((prev) => ({ ...prev, [field.id]: text }))}
+            style={[styles.input, { flex: 1, backgroundColor: cardBg, borderColor, color: textColor }]}
           />
           {isSafeUrl(str) && (
             <Pressable
               onPress={() => { void Linking.openURL(str.trim()); }}
-              style={[styles.quickBtn, { backgroundColor: theme.controlBg, borderColor: theme.borderColor }]}
+              style={[styles.quickBtn, { backgroundColor: cardBg, borderColor }]}
             >
-              <ExternalLink color={theme.textColor} size={16} />
+              <ExternalLink color={textColor} size={16} />
             </Pressable>
           )}
         </View>
@@ -385,12 +332,12 @@ export function MobileTableRecordModal({
         maxLength={CELL_TEXT_LIMIT}
         multiline={field.type === "text"}
         keyboardType={field.type === "number" ? "decimal-pad" : "default"}
-        placeholderTextColor={theme.mutedColor}
-        onChangeText={(text) => updateDraftField(field.id, text)}
+        placeholderTextColor={mutedColor}
+        onChangeText={(text) => setDraft((prev) => ({ ...prev, [field.id]: text }))}
         style={[
           styles.input,
           field.type === "text" && styles.multilineInput,
-          { backgroundColor: theme.controlBg, borderColor: theme.borderColor, color: theme.textColor },
+          { backgroundColor: cardBg, borderColor, color: textColor },
         ]}
       />
     );
@@ -400,61 +347,30 @@ export function MobileTableRecordModal({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={[styles.container, { backgroundColor: theme.surfaceBg }]}
+        style={[styles.container, { backgroundColor: surfaceBg }]}
       >
-        <View style={[styles.header, { borderBottomColor: theme.borderColor }]}>
+        <View style={[styles.header, { borderBottomColor: borderColor }]}>
           <Pressable onPress={onClose} style={styles.iconBtn} hitSlop={8}>
-            <X color={theme.textColor} size={20} />
+            <X color={textColor} size={20} />
           </Pressable>
-
-          <View style={styles.headerCenter}>
-            <Text style={[styles.headerTitle, { color: theme.textColor }]} numberOfLines={1}>
-              {record ? labels.editRecord : labels.addRecord}
-            </Text>
-            {record && typeof recordIndex === "number" && typeof recordTotal === "number" && recordTotal > 1 ? (
-              <View style={styles.pagerRow}>
-                <Pressable
-                  disabled={!canGoPrev}
-                  onPress={() => requestNavigate(-1)}
-                  hitSlop={8}
-                  style={[styles.pagerBtn, !canGoPrev && styles.pagerDisabled]}
-                >
-                  <ChevronLeft color={theme.mutedColor} size={15} />
-                </Pressable>
-                <Text style={[styles.pagerText, { color: theme.mutedColor }]}>
-                  {recordIndex + 1} / {recordTotal}
-                </Text>
-                <Pressable
-                  disabled={!canGoNext}
-                  onPress={() => requestNavigate(1)}
-                  hitSlop={8}
-                  style={[styles.pagerBtn, !canGoNext && styles.pagerDisabled]}
-                >
-                  <ChevronRight color={theme.mutedColor} size={15} />
-                </Pressable>
-              </View>
-            ) : null}
-          </View>
-
+          <Text style={[styles.headerTitle, { color: textColor }]} numberOfLines={1}>
+            {record ? labels.editRecord : labels.addRecord}
+          </Text>
           {!readOnly ? (
-            <Pressable
-              onPress={() => { void handleSave(); }}
-              disabled={saving}
-              style={[styles.saveBtn, { backgroundColor: theme.controlActiveBg }]}
-            >
-              <Text style={[styles.saveBtnText, { color: theme.controlActiveText }]}>{labels.save}</Text>
+            <Pressable onPress={() => { void handleSave(); }} disabled={saving} style={styles.saveBtn}>
+              <Text style={styles.saveBtnText}>{labels.save}</Text>
             </Pressable>
           ) : (
             <View style={styles.iconBtn} />
           )}
         </View>
 
-        <ScrollView ref={scrollRef} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {fields.map((field) => {
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {document.fields.map((field) => {
             const isFormula = Object.hasOwn(document.computed ?? {}, field.id);
             return (
               <View key={field.id} style={styles.fieldBlock}>
-                <Text style={[styles.fieldLabel, { color: theme.mutedColor }]}>
+                <Text style={[styles.fieldLabel, { color: mutedColor }]}>
                   {field.name}{isFormula ? ` · ${labels.formulaReadOnly}` : ""}
                 </Text>
                 {renderFieldInput(field)}
@@ -463,23 +379,23 @@ export function MobileTableRecordModal({
           })}
 
           {record && !readOnly && (
-            <View style={[styles.footerActions, { borderTopColor: theme.borderColor }]}>
+            <View style={[styles.footerActions, { borderTopColor: borderColor }]}>
               {canDuplicate && onDuplicate && (
                 <Pressable
                   onPress={() => { void onDuplicate(record.id).then(onClose); }}
-                  style={[styles.secondaryBtn, { backgroundColor: theme.controlBg, borderColor: theme.borderColor }]}
+                  style={[styles.secondaryBtn, { backgroundColor: cardBg, borderColor }]}
                 >
-                  <Copy color={theme.textColor} size={15} />
-                  <Text style={[styles.secondaryBtnText, { color: theme.textColor }]}>{labels.duplicate}</Text>
+                  <Copy color={textColor} size={15} />
+                  <Text style={[styles.secondaryBtnText, { color: textColor }]}>{labels.duplicate}</Text>
                 </Pressable>
               )}
               {onDelete && (
                 <Pressable
                   onPress={confirmDelete}
-                  style={[styles.secondaryBtn, { backgroundColor: theme.controlBg, borderColor: theme.dangerColor }]}
+                  style={[styles.secondaryBtn, { backgroundColor: cardBg, borderColor: "#ef4444" }]}
                 >
-                  <Trash2 color={theme.dangerColor} size={15} />
-                  <Text style={[styles.secondaryBtnText, { color: theme.dangerColor }]}>{labels.delete}</Text>
+                  <Trash2 color="#ef4444" size={15} />
+                  <Text style={[styles.secondaryBtnText, { color: "#ef4444" }]}>{labels.delete}</Text>
                 </Pressable>
               )}
             </View>
@@ -497,24 +413,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  headerCenter: { flex: 1, alignItems: "center", justifyContent: "center" },
-  headerTitle: { fontSize: 15, fontWeight: "600" },
-  pagerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-  },
-  pagerBtn: { paddingHorizontal: 4, paddingVertical: 1 },
-  pagerDisabled: { opacity: 0.3 },
-  pagerText: { fontSize: 11, fontVariant: ["tabular-nums"] },
-  saveBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 },
-  saveBtnText: { fontSize: 14, fontWeight: "600" },
-  body: { padding: 16, gap: 15, paddingBottom: 40 },
+  headerTitle: { flex: 1, textAlign: "center", fontSize: 16, fontWeight: "600" },
+  saveBtn: { backgroundColor: "#16a06e", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8 },
+  saveBtnText: { color: "#ffffff", fontSize: 14, fontWeight: "600" },
+  body: { padding: 16, gap: 16, paddingBottom: 40 },
   fieldBlock: { gap: 6 },
   fieldLabel: { fontSize: 12, fontWeight: "500" },
   input: {

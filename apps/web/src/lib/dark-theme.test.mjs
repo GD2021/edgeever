@@ -54,11 +54,7 @@ describe("dark theme contracts", () => {
 
   test("components do not add a second dark: color path on top of theme tokens", () => {
     const css = readGlobalsCss();
-    const notebookPane = [
-      readFileSync(new URL("../components/NotebookPane.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../components/notebook-pane/SidebarPrimitives.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../components/notebook-pane/SyncStatusBar.tsx", import.meta.url), "utf8"),
-    ].join("\n");
+    const notebookPane = readFileSync(new URL("../components/NotebookPane.tsx", import.meta.url), "utf8");
     const companion = readFileSync(new URL("../components/CompanionActionCard.tsx", import.meta.url), "utf8");
     const badge = readFileSync(new URL("../components/ui/badge.tsx", import.meta.url), "utf8");
 
@@ -135,10 +131,7 @@ describe("dark theme contracts", () => {
   });
 
   test("appearance changes stay out of the editor React render path", () => {
-    const editorPane = [
-      readFileSync(new URL("../components/EditorPane.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../components/editor/EditorPaneCanvas.tsx", import.meta.url), "utf8"),
-    ].join("\n");
+    const editorPane = readFileSync(new URL("../components/EditorPane.tsx", import.meta.url), "utf8");
     const editorThemeCss = readFileSync(new URL("../styles/editor-themes/base.css", import.meta.url), "utf8");
 
     expect(editorPane).toContain('data-editor-theme="default"');

@@ -471,10 +471,7 @@ describe("copyResourceToClipboard", () => {
 
   test("the image and attachment menu copies instead of exporting", () => {
     const chrome = readFileSync(new URL("../components/editor/EditorPaneChrome.tsx", import.meta.url), "utf8");
-    const editor = [
-      readFileSync(new URL("../components/EditorPane.tsx", import.meta.url), "utf8"),
-      readFileSync(new URL("../components/editor/useEditorResourceHandlers.ts", import.meta.url), "utf8"),
-    ].join("\n");
+    const editor = readFileSync(new URL("../components/EditorPane.tsx", import.meta.url), "utf8");
     expect(chrome).toContain("onCopy");
     expect(chrome).not.toContain("onSaveAs");
     expect(chrome).not.toContain("labels.saveAs");
